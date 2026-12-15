@@ -46,8 +46,10 @@ public class MediaFileService implements IMediaFileService{
     public void saveFile(MultipartFile file, String fileHash, String folderName) throws Exception{
         if (checkIfPhotoExists(fileHash)){
             return;          
-        } 
-        Path folderPath = Paths.get(basePath, folderName).toAbsolutePath().normalize();
+        }
+        Path rootPath = getRootPath();
+        String normalizedFolder = normalizeFolderPath(folderName);
+        Path folderPath = rootPath.resolve(normalizedFolder).normalize();
         String fileName = file.getOriginalFilename();
         Path filePath = folderPath.resolve(fileName).normalize();
         String fileType = file.getContentType();
@@ -57,7 +59,7 @@ public class MediaFileService implements IMediaFileService{
         if (!(fileType.startsWith("image/") || fileType.startsWith("video/"))){
             throw new IOException("File not supported");
         }
-        if(!filePath.startsWith(basePath)){
+        if(!filePath.startsWith(rootPath)){
             throw new InvalidPathException( filePath.toString(), "Invalid folder path");
         }
         else {
@@ -68,7 +70,7 @@ public class MediaFileService implements IMediaFileService{
                 MediaFile mediaFile = MediaFile.builder()
                         .fileHash(fileHash)
                         .fileName(fileName)
-                        .folderName(folderName)
+                        .folderName(normalizedFolder)
                         .mimeType(fileType)
                         .build();
                 mediaFileRepository.save(mediaFile);
@@ -107,6 +109,16 @@ public class MediaFileService implements IMediaFileService{
             throw new IOException();
         }
     }
+
+    @Override
+    public SyncResponse syncMediaFiles(SyncRequest fileHashList) {
+        List<String> filesInServer = mediaFileRepository.findExistingFileHashes(fileHashList.fileHashList());
+        List<String> missingFiles = new ArrayList<String>(fileHashList.fileHashList());
+        missingFiles.removeAll(filesInServer);
+        SyncResponse missingFilesResponse = new SyncResponse(missingFiles);
+        return missingFilesResponse;
+    }
+
     private boolean validateDiskSpace(MultipartFile file) throws IOException{
         DiskSpaceResponse diskSpace = checkFileSystem();
         long fileSize = file.getSize();
@@ -116,13 +128,20 @@ public class MediaFileService implements IMediaFileService{
             return true;
         }
     }
+    private Path getRootPath() {
+        return Paths.get(basePath).toAbsolutePath().normalize();
+    }
 
-    @Override
-    public SyncResponse syncMediaFiles(SyncRequest fileHashList) {
-        List<String> filesInServer = mediaFileRepository.findExistingFileHashes(fileHashList.fileHashList());
-        List<String> missingFiles = new ArrayList<String>(fileHashList.fileHashList());
-        missingFiles.removeAll(filesInServer);
-        SyncResponse missingFilesResponse = new SyncResponse(missingFiles);
-        return missingFilesResponse;
+    private String normalizeFolderPath(String rawFolder) {
+        if (rawFolder == null || rawFolder.isBlank()) {
+            return "";
+        }
+        String cleaned = rawFolder.trim().replace('\\', '/');
+        Path rootPath = getRootPath();
+        Path resolved = Paths.get(rootPath.toString(), cleaned).normalize();
+        if (!resolved.startsWith(rootPath)) {
+            throw new InvalidPathException(resolved.toString(), "Invalid folder path");
+        }
+        return rootPath.relativize(resolved).toString().replace('\\', '/');
     }
 }
