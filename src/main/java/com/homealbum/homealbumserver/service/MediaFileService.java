@@ -16,9 +16,7 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -111,12 +109,24 @@ public class MediaFileService implements IMediaFileService{
     }
 
     @Override
-    public SyncResponse syncMediaFiles(SyncRequest fileHashList) {
-        List<String> filesInServer = mediaFileRepository.findExistingFileHashes(fileHashList.fileHashList());
-        List<String> missingFiles = new ArrayList<String>(fileHashList.fileHashList());
-        missingFiles.removeAll(filesInServer);
-        SyncResponse missingFilesResponse = new SyncResponse(missingFiles);
-        return missingFilesResponse;
+    public SyncResponse syncMediaFiles(SyncRequest request) {
+        if (request == null || request.fileHashList() == null || request.fileHashList().isEmpty()) {
+            return new SyncResponse(List.of(), Map.of());
+        }
+        List<String> requestedHashes = request.fileHashList();
+        Set<String> uniqueRequested = new LinkedHashSet<>(requestedHashes);
+        List<MediaFile> existingFiles = mediaFileRepository.findAllByFileHashIn(new ArrayList<>(uniqueRequested));
+        Map<String, String> storedFolders = new LinkedHashMap<>();
+        for (MediaFile media : existingFiles) {
+            storedFolders.put(media.getFileHash(), normalizeFolderPath(media.getFolderName()));
+        }
+        List<String> missingHashes = new ArrayList<>();
+        for (String hash : uniqueRequested) {
+            if (!storedFolders.containsKey(hash)) {
+                missingHashes.add(hash);
+            }
+        }
+        return new SyncResponse(missingHashes, storedFolders);
     }
 
     private boolean validateDiskSpace(MultipartFile file) throws IOException{

@@ -20,5 +20,5 @@ public interface IMediaFileService {
     void saveFile(MultipartFile file, String hash, String folderName) throws Exception;
     void deleteMediaFile(List<String> fileHash) throws IOException;
     DiskSpaceResponse checkFileSystem() throws IOException;
-    SyncResponse syncMediaFiles(SyncRequest fileHashList);
+    SyncResponse syncMediaFiles(SyncRequest request);
 }
