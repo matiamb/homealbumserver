@@ -5,13 +5,15 @@
 package dto;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  *
  * @author matiambrosi
  */
 public record SyncResponse(
-            List<String> missingHashes
+            List<String> missingHashes,
+            Map<String, String> storedFolders
         ) {
     
 }
