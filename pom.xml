@@ -10,9 +10,9 @@
 	</parent>
 	<groupId>com.homealbum</groupId>
 	<artifactId>homealbumserver</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
+	<version>0.4.0-beta.1</version>
+	<name>HomeAlbumServer</name>
+	<description>Self-hosted Spring Boot API for backing up photos and videos from the HomeAlbum Android app</description>
 	<url/>
 	<licenses>
 		<license/>

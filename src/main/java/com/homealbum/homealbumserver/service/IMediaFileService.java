@@ -4,9 +4,9 @@
  */
 package com.homealbum.homealbumserver.service;
 
-import dto.DiskSpaceResponse;
-import dto.SyncRequest;
-import dto.SyncResponse;
+import com.homealbum.homealbumserver.dto.DiskSpaceResponse;
+import com.homealbum.homealbumserver.dto.SyncRequest;
+import com.homealbum.homealbumserver.dto.SyncResponse;
 import java.io.IOException;
 import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
@@ -20,5 +20,5 @@ public interface IMediaFileService {
     void saveFile(MultipartFile file, String hash, String folderName) throws Exception;
     void deleteMediaFile(List<String> fileHash) throws IOException;
     DiskSpaceResponse checkFileSystem() throws IOException;
-    SyncResponse syncMediaFiles(SyncRequest fileHashList);
+    SyncResponse syncMediaFiles(SyncRequest request);
 }
