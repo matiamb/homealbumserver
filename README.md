@@ -5,15 +5,18 @@ HomeAlbumServer is a self-hosted Spring Boot API designed to run on your home se
 It is intended for use inside a trusted local network or through a private network such as Tailscale.
 
 ## Features
-- Upload photos and videos from the HomeAlbum Android app
-- Store media files directly on the server filesystem
+- Upload single or multiple photos and videos from the HomeAlbum Android app
+- Store media files directly on the server filesystem with normalized folder paths (with path traversal protection)
 - Store media metadata using an embedded H2 database
 - Automatically create the database on first startup
 - Detect duplicate files using SHA-256 hashes
-- Delete stored media using its hash
+- Sync media state with the Android app (reporting missing files and stored folder paths)
+- Delete single or multiple stored media files using their hashes (and clean up empty folders)
+- Report server disk space and validate available space before uploads
 - Validate supported media file types
 - Configurable media storage directory
 - REST API built with Spring Boot
+
 ## Requirements
 - Java 21
 - A writable directory for storing media files
@@ -24,7 +27,7 @@ No external database installation is required. HomeAlbumServer uses an embedded 
 
 API configuration is handled through:
 
-application.properties
+`application.properties`
 
 This includes settings such as:
 
@@ -41,11 +44,11 @@ Build the project:
 
 Then run the generated JAR:
 
-`java -jar target/homealbumserver-0.1.0-SNAPSHOT.jar`
+`java -jar target/homealbumserver-<version>.jar`
 
 Alternatively, download the JAR from the project's GitHub Releases page and run it directly:
 
-`java -jar homealbumserver-v0.1.0-beta.1.jar`
+`java -jar homealbumserver-<version>.jar`
 
 By default, Spring Boot runs on:
 
@@ -74,7 +77,7 @@ Media files themselves are stored on the filesystem, while their metadata and pa
 
 HomeAlbumServer is designed to work together with the HomeAlbum Android application.
 
-The Android app connects to this API to upload, check and delete backed-up media files.
+The Android app connects to this API to upload, sync, check disk space, and delete backed-up media files.
 
 HomeAlbum Android app: https://github.com/matiamb/HomeAlbum/releases
 
@@ -82,8 +85,8 @@ HomeAlbum Android app: https://github.com/matiamb/HomeAlbum/releases
 HomeAlbumServer is currently maintained as a personal project.
 
 Bug reports and feature suggestions are welcome through GitHub Issues. Pull Requests are not being accepted at this stage.
-  
-## Current Status
-HomeAlbumServer is currently in early development.
 
-The 0.1.x releases provide the initial functionality required for communication with the HomeAlbum Android app and basic media backup management.
+## Current Status
+HomeAlbumServer is currently in active beta development.
+
+It provides the core functionality required by the HomeAlbum Android app, including single and batch media uploads and deletions, hash-based sync with stored folder tracking, and server disk space checks.
