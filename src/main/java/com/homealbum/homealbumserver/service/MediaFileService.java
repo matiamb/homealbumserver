@@ -6,9 +6,9 @@ package com.homealbum.homealbumserver.service;
 
 import com.homealbum.homealbumserver.model.MediaFile;
 import com.homealbum.homealbumserver.repository.MediaFileRepository;
-import dto.DiskSpaceResponse;
-import dto.SyncRequest;
-import dto.SyncResponse;
+import com.homealbum.homealbumserver.dto.DiskSpaceResponse;
+import com.homealbum.homealbumserver.dto.SyncRequest;
+import com.homealbum.homealbumserver.dto.SyncResponse;
 import java.io.IOException;
 import java.nio.file.FileStore;
 import java.nio.file.Files;
@@ -49,8 +49,10 @@ public class MediaFileService implements IMediaFileService{
         String normalizedFolder = normalizeFolderPath(folderName);
         Path folderPath = rootPath.resolve(normalizedFolder).normalize();
         String fileName = file.getOriginalFilename();
+        if (fileName == null || fileName.isBlank()){throw new IllegalArgumentException("Invalid file name");}
         Path filePath = folderPath.resolve(fileName).normalize();
         String fileType = file.getContentType();
+        if (fileType == null){throw new IllegalArgumentException("File not supported");}
         if(!validateDiskSpace(file)) {
             throw new IOException("Disk space low");
         }
@@ -78,14 +80,18 @@ public class MediaFileService implements IMediaFileService{
     @Override
     public void deleteMediaFile(List<String> fileHashList) throws IOException {
         List<MediaFile> mediaList = mediaFileRepository.findAllByFileHashIn(fileHashList);
+        Path rootPath = getRootPath();
         for(MediaFile media : mediaList){
-            Path folderPath = Paths.get(basePath, media.getFolderName()).toAbsolutePath().normalize();
+            String normalizedFolder = normalizeFolderPath(media.getFolderName());
+            Path folderPath = Paths.get(basePath, normalizedFolder).toAbsolutePath().normalize();
             Path filePath = folderPath.resolve(media.getFileName()).normalize();
             Files.deleteIfExists(filePath);
             mediaFileRepository.delete(media);
-            try(Stream<Path> files = Files.list(folderPath)){
-                if(files.findAny().isEmpty()){
-                    Files.deleteIfExists(folderPath);
+            if(Files.isDirectory(folderPath) && !folderPath.equals(rootPath)){
+                try(Stream<Path> files = Files.list(folderPath)){
+                    if(files.findAny().isEmpty()){
+                        Files.deleteIfExists(folderPath);
+                    }
                 }
             }
         }      
@@ -93,19 +99,17 @@ public class MediaFileService implements IMediaFileService{
 
     @Override
     public DiskSpaceResponse checkFileSystem() throws IOException {
-        
-        try{
-            Path folderPath = Paths.get(basePath).toAbsolutePath().normalize();
-            FileStore fileStore = Files.getFileStore(folderPath);
-
-            long totalSpace = fileStore.getTotalSpace();
-            long freeSpace = fileStore.getUsableSpace();
-            long usedSpace = totalSpace - freeSpace;
-            DiskSpaceResponse diskSpace = new DiskSpaceResponse(totalSpace, freeSpace, usedSpace);
-            return diskSpace;
-        } catch (IOException e){
-            throw new IOException();
+        Path folderPath = Paths.get(basePath).toAbsolutePath().normalize();
+        if(!Files.exists(folderPath)){
+            Files.createDirectories(folderPath);
         }
+        FileStore fileStore = Files.getFileStore(folderPath);
+
+        long totalSpace = fileStore.getTotalSpace();
+        long freeSpace = fileStore.getUsableSpace();
+        long usedSpace = totalSpace - freeSpace;
+        DiskSpaceResponse diskSpace = new DiskSpaceResponse(totalSpace, freeSpace, usedSpace);
+        return diskSpace;
     }
 
     @Override
@@ -132,11 +136,7 @@ public class MediaFileService implements IMediaFileService{
     private boolean validateDiskSpace(MultipartFile file) throws IOException{
         DiskSpaceResponse diskSpace = checkFileSystem();
         long fileSize = file.getSize();
-        if (fileSize >= diskSpace.availableSpaceBytes()){
-            return false;
-        } else {
-            return true;
-        }
+        return fileSize < diskSpace.availableSpaceBytes();
     }
     private Path getRootPath() {
         return Paths.get(basePath).toAbsolutePath().normalize();

@@ -4,9 +4,9 @@
  */
 package com.homealbum.homealbumserver.service;
 
-import dto.DiskSpaceResponse;
-import dto.SyncRequest;
-import dto.SyncResponse;
+import com.homealbum.homealbumserver.dto.DiskSpaceResponse;
+import com.homealbum.homealbumserver.dto.SyncRequest;
+import com.homealbum.homealbumserver.dto.SyncResponse;
 import java.io.IOException;
 import java.util.List;
 import org.springframework.web.multipart.MultipartFile;

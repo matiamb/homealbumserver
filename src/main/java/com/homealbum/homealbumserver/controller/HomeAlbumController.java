@@ -4,10 +4,10 @@
  */
 package com.homealbum.homealbumserver.controller;
 
-import com.homealbum.homealbumserver.service.MediaFileService;
-import dto.DiskSpaceResponse;
-import dto.SyncRequest;
-import dto.SyncResponse;
+import com.homealbum.homealbumserver.service.IMediaFileService;
+import com.homealbum.homealbumserver.dto.DiskSpaceResponse;
+import com.homealbum.homealbumserver.dto.SyncRequest;
+import com.homealbum.homealbumserver.dto.SyncResponse;
 import java.io.IOException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +31,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 public class HomeAlbumController {
     
-    private final MediaFileService mediaFileService;
+    private final IMediaFileService mediaFileService;
     
     @GetMapping("/exists")
     public ResponseEntity<String> checkIfPhotoExists(@RequestParam("fileHash") String fileHash){
@@ -65,7 +65,7 @@ public class HomeAlbumController {
             ){
         try{
             mediaFileService.deleteMediaFile(fileHashList);
-            return ResponseEntity.status(HttpStatus.CREATED).body("File deleted successfully");
+            return ResponseEntity.status(HttpStatus.OK).body("File deleted successfully");
         } catch (IOException e){
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("File could not be deleted");
         }
